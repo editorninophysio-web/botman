@@ -465,7 +465,7 @@ function showToast(egg){
   // Remove Discord custom emoji codes and long numeric IDs
   cleanText=cleanText
     .replace(/<a?:[A-Za-z0-9_]+:\d+>/g,"")
-    .replace(/\b\d{17,20}\b/g,"")
+    .replace(/\b\d{5,}\b/g,"")
     .trim();
 
   content.textContent=cleanText || "New update received";
