@@ -464,12 +464,10 @@ function renderMessage(message,notify=false){
 
     if(egg&&egg.isEgg){
       const postedAt=new Date(message.createdAt).getTime();
-
       if(!Number.isFinite(postedAt)||Date.now()-postedAt>=300000){
         seenIds.add(id);
         return;
       }
-
       card=makeEggCard(message,egg);
     }else{
       card=makeNormalCard(message,category);
@@ -500,7 +498,6 @@ function renderMessage(message,notify=false){
     }
   }
 }
-
 function loadSnapshot(snapshot){
   Object.values(feeds).forEach(feed=>feed.replaceChildren());
   Object.keys(counts).forEach(key=>counts[key].textContent="0");
