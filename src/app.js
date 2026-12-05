@@ -217,6 +217,13 @@ await initializeStockListener(this, logger);
         timestamp: new Date().toISOString()
       });
     });
+    app.get('/api/roblox/snapshot', (req, res) => {
+      res.json(getStockSnapshot());
+    });
+
+    app.get('/api/roblox/stream', (req, res) => {
+      addStockSubscriber(res);
+    });
 
     const startServer = (port, attempt = 0) => {
       let hasStartedListening = false;
