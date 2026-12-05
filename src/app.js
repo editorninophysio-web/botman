@@ -17,6 +17,11 @@ import { initializeMusic } from './services/music/riffySetup.js';
 import { shutdownMusic } from './services/music/playerHandler.js';
 import pkg from '../package.json' with { type: 'json' };
 import { EXPECTED_SCHEMA_VERSION, EXPECTED_SCHEMA_LABEL } from './config/database/schemaVersion.js';
+editorimport {
+  initializeStockListener,
+  getStockSnapshot,
+  addStockSubscriber
+} from './dashboard/stockListener.js';
 
 class TitanBot extends Client {
   constructor() {
