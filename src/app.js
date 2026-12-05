@@ -210,6 +210,8 @@ await initializeStockListener(this, logger);
       });
     });
 
+    app.use('/overlay', express.static('public/overlay'));
+    
     app.get('/', (req, res) => {
       res.status(200).json({ 
         message: 'TitanBot System Online',
@@ -225,7 +227,7 @@ await initializeStockListener(this, logger);
       addStockSubscriber(res);
     });
 
-    app.use('/overlay', express.static('public/overlay'));
+    
 
     const startServer = (port, attempt = 0) => {
       let hasStartedListening = false;
