@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TitanBot | Roblox Stock Tracker</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#080d18;
+ color:#f2f5ff;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:24px 30px;
+ background:#101a2c;
+ border-bottom:1px solid #26344c;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+.logo{font-size:22px;font-weight:900;letter-spacing:1px}
+.logo span{color:#48a8ff}
+.status{font-size:12px;color:#48e3a0}
+.container{padding:25px}
+.welcome{margin-bottom:25px}
+.welcome h1{font-size:25px;margin:0 0 8px}
+.welcome p{color:#8494ae;margin:0}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:20px;
+}
+.panel{
+ background:#101a2b;
+ border:1px solid #24344d;
+ border-radius:13px;
+ overflow:hidden;
+ min-height:450px;
+}
+.panel-head{
+ padding:17px;
+ border-bottom:1px solid #26344c;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+.panel-head h2{font-size:15px;margin:0;letter-spacing:1px}
+.count{
+ background:#1d3453;
+ color:#72baff;
+ padding:5px 9px;
+ border-radius:20px;
+ font-size:11px;
+}
+.feed{padding:12px;display:flex;flex-direction:column;gap:10px}
+.item{
+ background:#17243a;
+ border:1px solid #293b56;
+ border-radius:9px;
+ padding:13px;
+ overflow-wrap:anywhere;
+ animation:appear .25s ease;
+}
+.item-title{font-weight:bold;font-size:14px;margin-bottom:7px}
+.item-content{font-size:13px;color:#bdc9dd;line-height:1.5;white-space:pre-wrap}
+.meta{font-size:10px;color:#7185a3;margin-top:10px}
+.empty{color:#7185a3;text-align:center;padding:35px 10px;font-size:13px}
+.stock{border-left:3px solid #36d99b}
+.last{border-left:3px solid #55aaff}
+.event{border-left:3px solid #b68aff}
+#toast-area{
+ position:fixed;
+ right:22px;
+ top:85px;
+ z-index:99;
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+ width:min(350px,calc(100vw - 30px));
+}
+.toast{
+ background:linear-gradient(120deg,#123d35,#142b42);
+ border:1px solid #35e5a4;
+ border-radius:12px;
+ padding:17px;
+ box-shadow:0 10px 35px #0009;
+ animation:slidein .35s ease;
+}
+.toast strong{color:#4affb1;font-size:15px}
+.toast p{font-size:13px;color:#e1f5ed;margin:9px 0 0;white-space:pre-wrap}
+@keyframes slidein{
+ from{opacity:0;transform:translateX(35px)}
+ to{opacity:1;transform:translateX(0)}
+}
+@keyframes appear{
+ from{opacity:0;transform:translateY(5px)}
+ to{opacity:1;transform:translateY(0)}
+}
+footer{text-align:center;padding:25px;color:#586982;font-size:11px}
+@media(max-width:850px){
+ .grid{grid-template-columns:1fr}
+ .panel{min-height:250px}
+ header{padding:18px}
+ .container{padding:15px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">TITAN<span>BOT</span> | ROBLOX STOCK</div>
+ <div class="status" id="connection">● CONNECTING...</div>
+</header>
+
+<div class="container">
+ <div class="welcome">
+  <h1>Roblox Live Stock Tracker</h1>
+  <p>Real-time stock updates powered by TitanBot Discord.</p>
+ </div>
+
+ <div class="grid">
+
+  <section class="panel">
+   <div class="panel-head">
+    <h2>◉ LAST SEEN</h2>
+    <span class="count" id="last-count">0</span>
+   </div>
+   <div class="feed" id="last-feed">
+    <div class="empty">Waiting for updates...</div>
+   </div>
+  </section>
+
+  <section class="panel">
+   <div class="panel-head">
+    <h2>⚡ STOCK UPDATES</h2>
+    <span class="count" id="stock-count">0</span>
+   </div>
+   <div class="feed" id="stock-feed">
+    <div class="empty">Waiting for stock...</div>
+   </div>
+  </section>
+
+  <section class="panel">
+   <div class="panel-head">
+    <h2>✦ EVENTS</h2>
+    <span class="count" id="events-count">0</span>
+   </div>
+   <div class="feed" id="events-feed">
+    <div class="empty">Waiting for events...</div>
+   </div>
+  </section>
+
+ </div>
+</div>
+
+<div id="toast-area"></div>
+
+<footer>POWERED BY TITANBOT • LIVE DISCORD CONNECTION</footer>
+
+<script>
+const feeds = {
+ lastSeen: document.getElementById("last-feed"),
+ stock: document.getElementById("stock-feed"),
+ events: document.getElementById("events-feed")
+};
+
+const counts = {
+ lastSeen: document.getElementById("last-count"),
+ stock: document.getElementById("stock-count"),
+ events: document.getElementById("events-count")
+};
+
+const labels = {
+ lastSeen: "LAST SEEN",
+ stock: "STOCK UPDATE",
+ events: "EVENT"
+};
+
+const seenIds = new Set();
+
+function messageText(message){
+ const parts = [];
+
+ if(message.content) parts.push(message.content);
+
+ (message.embeds || []).forEach(embed => {
+  if(embed.title) parts.push(embed.title);
+  if(embed.description) parts.push(embed.description);
+
+  (embed.fields || []).forEach(field => {
+   parts.push(field.name + ": " + field.value);
+  });
+ });
+
+ (message.attachments || []).forEach(file => {
+  if(file.url) parts.push("Attachment: " + file.url);
+ });
+
+ return parts.join("\n\n") || "New Discord update";
+}
+
+function messageTitle(message){
+ const embed = (message.embeds || [])[0];
+ return (embed && embed.title) || labels[message.category] || "TitanBot Update";
+}
+
+function timeText(date){
+ const value = new Date(date);
+ if(Number.isNaN(value.getTime())) return "Recently";
+ return value.toLocaleString();
+}
+
+function renderMessage(message, notify = false){
+ const category = message.category;
+ if(!feeds[category]) return;
+
+ const id = message.id || (category + "-" + message.createdAt);
+ if(seenIds.has(id)) return;
+ seenIds.add(id);
+
+ const card = document.createElement("div");
+ card.className = "item " +
+  (category === "stock" ? "stock" :
+   category === "events" ? "event" : "last");
+
+ const title = document.createElement("div");
+ title.className = "item-title";
+ title.textContent = messageTitle(message);
+
+ const content = document.createElement("div");
+ content.className = "item-content";
+ content.textContent = messageText(message);
+
+ const meta = document.createElement("div");
+ meta.className = "meta";
+ meta.textContent =
+  (message.author?.username || "Discord") +
+  " • " + timeText(message.createdAt);
+
+ card.append(title, content, meta);
+ feeds[category].prepend(card);
+
+ while(feeds[category].children.length > 100){
+  feeds[category].lastElementChild.remove();
+ }
+
+ counts[category].textContent = feeds[category].children.length;
+
+ if(notify && category === "stock"){
+  showToast(message);
+ }
+}
+
+function showToast(message){
+ const area = document.getElementById("toast-area");
+
+ const toast = document.createElement("div");
+ toast.className = "toast";
+
+ const heading = document.createElement("strong");
+ heading.textContent = "⚡ NEW STOCK ARRIVED!";
+
+ const description = document.createElement("p");
+ description.textContent = messageText(message);
+
+ toast.append(heading, description);
+ area.prepend(toast);
+
+ setTimeout(() => toast.remove(), 7000);
+}
+
+function loadSnapshot(snapshot){
+ Object.values(feeds).forEach(feed => {
+  feed.innerHTML = "";
+ });
+
+ Object.keys(counts).forEach(key => {
+  counts[key].textContent = "0";
+ });
+
+ seenIds.clear();
+
+ ["lastSeen","stock","events"].forEach(category => {
+  (snapshot[category] || []).forEach(message => {
+   renderMessage(message, false);
+  });
+ });
+}
+
+async function startDashboard(){
+ try{
+  const response = await fetch("/api/roblox/snapshot");
+
+  if(!response.ok) throw new Error("Snapshot request failed");
+
+  const snapshot = await response.json();
+  loadSnapshot(snapshot);
+
+  document.getElementById("connection").textContent = "● LIVE";
+  document.getElementById("connection").style.color = "#48e3a0";
+
+ }catch(error){
+  console.error(error);
+  document.getElementById("connection").textContent = "● WAITING FOR SERVER";
+  document.getElementById("connection").style.color = "#ffbd58";
+ }
+
+ const stream = new EventSource("/api/roblox/stream");
+
+ stream.addEventListener("snapshot", event => {
+  loadSnapshot(JSON.parse(event.data));
+ });
+
+ stream.addEventListener("update", event => {
+  const payload = JSON.parse(event.data);
+  renderMessage(payload.data, true);
+ });
+
+ stream.onopen = () => {
+  document.getElementById("connection").textContent = "● LIVE";
+  document.getElementById("connection").style.color = "#48e3a0";
+ };
+
+ stream.onerror = () => {
+  document.getElementById("connection").textContent = "● RECONNECTING...";
+  document.getElementById("connection").style.color = "#ffbd58";
+ };
+}
+
+startDashboard();
+</script>
+
+</body>
+</html>
