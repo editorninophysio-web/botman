@@ -267,38 +267,41 @@ function parseEgg(message){
 
   const nameLine=lines.find(line=>/Egg:\s*/i.test(line));
   const nameMatch=nameLine&&nameLine.match(/Egg:\s*(.+)/i);
+
   const locationLine=lines.find(line=>/Location:\s*/i.test(line));
   const locationMatch=locationLine&&locationLine.match(/Location:\s*(.+)/i);
+
   const rarityMatch=raw.match(/\b(Secret|Cosmic|Mythic|Legendary|Epic|Rare|Common)\s+Egg\s+Spawned/i);
-  const clockMatch=raw.match(/-\s*(\d{1,2})\s+(\d{2})/);
 
-  // Use a real Discord custom emoji image when its numeric ID is present.
-  const emojiMatch=raw.match(/<(a?):([A-Za-z0-9_]*Egg[A-Za-z0-9_]*):(\d+)>/i);
+  // Use only actual animal/pet images supplied by the Discord alert.
   let imageUrl=null;
-  if(emojiMatch){
-    imageUrl="https://cdn.discordapp.com/emojis/"+emojiMatch[3]+
-      (emojiMatch[1]==="a"?".gif":".png")+"?size=128&quality=lossless";
+
+  const embeds=message.embeds||[];
+
+  for(const embed of embeds){
+    const url=embed.image?.url||embed.thumbnail?.url||
+              (typeof embed.image==="string"?embed.image:null)||
+              (typeof embed.thumbnail==="string"?embed.thumbnail:null);
+
+    if(url){
+      imageUrl=url;
+      break;
+    }
   }
 
-  // If there is no custom emoji, use an actual message attachment or embed image if supplied.
   if(!imageUrl){
-    const embed=(message.embeds||[]).find(item=>item.thumbnail||item.image);
-    if(embed)imageUrl=embed.thumbnail||embed.image;
-  }
-  if(!imageUrl){
-    const attachment=(message.attachments||[]).find(file=>file.contentType&&file.contentType.startsWith("image/"));
+    const attachments=message.attachments||[];
+    const attachment=attachments.find(file=>
+      (file.contentType||file.content_type||"").startsWith("image/")
+    );
     if(attachment)imageUrl=attachment.url;
   }
-
-  let clock=clockMatch?
-    String(clockMatch[1]).padStart(2,"0")+":"+clockMatch[2]:
-    new Date(message.createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 
   return{
     name:nameMatch?nameMatch[1].replace(/<a?:[^>]+>/g,"").trim():"New Egg",
     rarity:rarityMatch?rarityMatch[1].toUpperCase():"STOCK",
     location:locationMatch?locationMatch[1].replace(/<a?:[^>]+>/g,"").trim():"Unknown",
-    clock,imageUrl,
+    imageUrl,
     isEgg:/Egg\s+Spawned/i.test(raw)
   };
 }
