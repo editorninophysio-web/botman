@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roblox Live Stock Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d15;color:#edf2fa;font-family:Arial,sans-serif}
+header{padding:22px 28px;background:#101725;border-bottom:1px solid #263247;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:21px;margin:0}
+.muted{color:#8290a5;font-size:12px}
+.status{color:#62e6a0;font-size:12px}
+main{padding:22px;max-width:1500px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.panel{background:#111a29;border:1px solid #263247;border-radius:12px;overflow:hidden;min-height:350px}
+.panel h2{font-size:15px;padding:16px;margin:0;border-bottom:1px solid #263247}
+.items{padding:12px;display:grid;gap:9px}
+.item{background:#192538;padding:13px;border-radius:8px;border:1px solid #293951}
+.item strong{font-size:13px;display:block;margin-bottom:7px;overflow-wrap:anywhere}
+.item small{color:#91a0b6}
+.empty{color:#718198;text-align:center;padding:40px 10px;font-size:13px}
+#notifications{position:fixed;right:20px;top:20px;width:min(360px,calc(100vw - 40px));display:grid;gap:12px;z-index:10;pointer-events:none}
+.toast{background:#142235;border:1px solid #4cbd85;border-left:4px solid #62e6a0;border-radius:12px;padding:16px;box-shadow:0 12px 35px #0009;animation:slide .35s ease;pointer-events:auto}
+.toast h3{margin:0 0 9px;font-size:15px;color:#70edaa}
+.toast p{margin:5px 0;font-size:13px;overflow-wrap:anywhere}
+.toast small{color:#91a0b6}
+@keyframes slide{from{opacity:0;transform:translateX(35px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:800px){.columns{grid-template-columns:1fr}header{padding:18px}main{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ROBLOX STOCK TRACKER</h1>
+    <div class="muted">LIVE COMMUNITY DASHBOARD</div>
+  </div>
+  <div class="status" id="connection">● CONNECTING...</div>
+</header>
+
+<main>
+  <div class="top">
+    <div>
+      <strong>Live Overview</strong>
+      <div class="muted">Discord-powered stock updates</div>
+    </div>
+    <div class="muted" id="updated">Waiting for updates</div>
+  </div>
+
+  <div class="columns">
+    <section class="panel">
+      <h2>🕒 LAST SEEN</h2>
+      <div class="items" id="lastSeen"><div class="empty">Waiting for messages...</div></div>
+    </section>
+    <section class="panel">
+      <h2>📦 STOCK UPDATES</h2>
+      <div class="items" id="stock"><div class="empty">Waiting for messages...</div></div>
+    </section>
+    <section class="panel">
+      <h2>🌊 EVENTS</h2>
+      <div class="items" id="events"><div class="empty">Waiting for messages...</div></div>
+    </section>
+  </div>
+</main>
+
+<div id="notifications"></div>
+
+<script>
+const containers = {
+  lastSeen: document.getElementById("lastSeen"),
+  stock: document.getElementById("stock"),
+  events: document.getElementById("events")
+};
+
+const seenNotifications = new Set();
+
+function messageText(message) {
+  const parts = [message.content || ""];
+
+  (message.embeds || []).forEach(embed => {
+    parts.push(embed.title || "", embed.description || "");
+    (embed.fields || []).forEach(field => {
+      parts.push(field.name || "", field.value || "");
+    });
+  });
+
+  return parts.filter(Boolean).join("\n");
+}
+
+function renderMessage(message, container) {
+  const existing = container.querySelector(
+    `[data-message-id="${CSS.escape(message.id)}"]`
+  );
+
+  if (existing) existing.remove();
+
+  const card = document.createElement("div");
+  card.className = "item";
+  card.dataset.messageId = message.id;
+
+  const title = document.createElement("strong");
+  title.textContent = messageText(message).slice(0, 300) || "Discord message";
+
+  const detail = document.createElement("small");
+  detail.textContent = new Date(message.createdAt).toLocaleString();
+
+  card.append(title, detail);
+  container.prepend(card);
+
+  while (container.children.length > 50) {
+    container.lastElementChild.remove();
+  }
+}
+
+function notify(message) {
+  if (seenNotifications.has(message.id)) return;
+  seenNotifications.add(message.id);
+
+  if (seenNotifications.size > 500) {
+    seenNotifications.clear();
+    seenNotifications.add(message.id);
+  }
+
+  const popup = document.createElement("div");
+  popup.className = "toast";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "⚡ NEW STOCK ARRIVED!";
+
+  const content = document.createElement("p");
+  content.textContent = messageText(message).slice(0, 400) || "New stock update";
+
+  const source = document.createElement("small");
+  source.textContent = "LIVE DISCORD STOCK ALERT";
+
+  popup.append(heading, content, source);
+  document.getElementById("notifications").prepend(popup);
+
+  setTimeout(() => popup.remove(), 7000);
+}
+
+function updateMessage(message, isNew) {
+  const category = message.category;
+  if (!containers[category]) return;
+
+  renderMessage(message, containers[category]);
+
+  if (category === "stock" && isNew) {
+    notify(message);
+  }
+
+  document.getElementById("updated").textContent =
+    "Updated " + new Date().toLocaleTimeString();
+}
+
+function loadSnapshot(data) {
+  Object.keys(containers).forEach(category => {
+    containers[category].innerHTML = "";
+    (data[category] || []).forEach(message => {
+      renderMessage(message, containers[category]);
+    });
+
+    if (!containers[category].children.length) {
+      containers[category].innerHTML =
+        '<div class="empty">No messages yet</div>';
+    }
+  });
+}
+
+async function connect() {
+  try {
+    const response = await fetch("/api/roblox/snapshot");
+    if (!response.ok) throw new Error("Snapshot failed");
+
+    loadSnapshot(await response.json());
+
+    const stream = new EventSource("/api/roblox/stream");
+
+    stream.addEventListener("snapshot", event => {
+      loadSnapshot(JSON.parse(event.data));
+      document.getElementById("connection").textContent = "● LIVE";
+    });
+
+    stream.addEventListener("update", event => {
+      const update = JSON.parse(event.data);
+      updateMessage(update.data, true);
+      document.getElementById("connection").textContent = "● LIVE";
+    });
+
+    stream.onopen = () => {
+      document.getElementById("connection").textContent = "● LIVE";
+    };
+
+    stream.onerror = () => {
+      document.getElementById("connection").textContent = "● RECONNECTING";
+    };
+  } catch (error) {
+    document.getElementById("connection").textContent = "● CONNECTION ERROR";
+    setTimeout(connect, 5000);
+  }
+}
+
+connect();
+</script>
+</body>
+</html>
