@@ -225,6 +225,8 @@ await initializeStockListener(this, logger);
       addStockSubscriber(res);
     });
 
+    app.use('/overlay', express.static('public/overlay'));
+
     const startServer = (port, attempt = 0) => {
       let hasStartedListening = false;
       const server = app.listen(port, host, () => {
