@@ -417,14 +417,29 @@ function renderMessage(message,notify=false){
   if(seenIds.has(id))return;
   seenIds.add(id);
 
-  const egg=category==="stock"?parseEgg(message):null;
-  const card=(egg&&egg.isEgg)?makeEggCard(message,egg):makeNormalCard(message,category);
+  if(category==="stock"){
+    const egg=parseEgg(message);
 
-  feeds[category].prepend(card);
+    if(egg && egg.isEgg){
+      const postedAt=new Date(message.createdAt).getTime();
+
+      if(Date.now()-postedAt>=5*60*1000)return;
+
+      const card=makeEggCard(message,egg);
+      feeds[category].prepend(card);
+    }else{
+      const card=makeNormalCard(message,category);
+      feeds[category].prepend(card);
+    }
+  }else{
+    const card=makeNormalCard(message,category);
+    feeds[category].prepend(card);
+  }
 
   while(feeds[category].children.length>100){
     feeds[category].lastElementChild.remove();
   }
+}
   counts[category].textContent=feeds[category].children.length;
 
   if(notify&&category==="stock"){
