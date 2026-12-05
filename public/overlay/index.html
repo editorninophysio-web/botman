@@ -449,6 +449,36 @@ function showToast(egg){
   setTimeout(()=>toast.remove(),7000);
 }
 
+  function makeNormalCard(message,category){
+  const card=document.createElement("div");
+  card.className="item "+(category==="events"?"event":"last");
+
+  const title=document.createElement("div");
+  title.className="item-title";
+  title.textContent=messageTitle(message);
+
+  const content=document.createElement("div");
+  content.className="item-content";
+
+  let cleanText=messageText(message);
+
+  // Remove Discord custom emoji codes and long numeric IDs
+  cleanText=cleanText
+    .replace(/<a?:[A-Za-z0-9_]+:\d+>/g,"")
+    .replace(/\b\d{17,20}\b/g,"")
+    .trim();
+
+  content.textContent=cleanText || "New update received";
+
+  const meta=document.createElement("div");
+  meta.className="meta";
+  meta.textContent=timeText(message.createdAt);
+
+  card.append(title,content,meta);
+
+  return card;
+}
+
 function renderMessage(message,notify=false){
   const category=message.category;
   if(!feeds[category])return;
