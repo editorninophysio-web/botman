@@ -417,34 +417,41 @@ function renderMessage(message,notify=false){
   if(seenIds.has(id))return;
   seenIds.add(id);
 
-  if(category==="stock"){
-    const egg=parseEgg(message);
+  let egg=null;
+  let card;
 
-    if(egg && egg.isEgg){
+  if(category==="stock"){
+    egg=parseEgg(message);
+
+    if(egg&&egg.isEgg){
       const postedAt=new Date(message.createdAt).getTime();
 
-      if(Date.now()-postedAt>=5*60*1000)return;
+      if(!Number.isFinite(postedAt)||Date.now()-postedAt>=5*60*1000)return;
 
-      const card=makeEggCard(message,egg);
-      feeds[category].prepend(card);
+      card=makeEggCard(message,egg);
     }else{
-      const card=makeNormalCard(message,category);
-      feeds[category].prepend(card);
+      card=makeNormalCard(message,category);
     }
   }else{
-    const card=makeNormalCard(message,category);
-    feeds[category].prepend(card);
+    card=makeNormalCard(message,category);
   }
+
+  feeds[category].prepend(card);
 
   while(feeds[category].children.length>100){
     feeds[category].lastElementChild.remove();
   }
-}
+
   counts[category].textContent=feeds[category].children.length;
 
   if(notify&&category==="stock"){
     if(egg&&egg.isEgg)showToast(egg);
-    else showToast({rarity:"NEW STOCK",name:messageTitle(message),location:"Check stock updates",clock:"Just now"});
+    else showToast({
+      rarity:"NEW STOCK",
+      name:messageTitle(message),
+      location:"Check stock updates",
+      clock:"Just now"
+    });
   }
 }
 
