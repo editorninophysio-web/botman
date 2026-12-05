@@ -95,6 +95,9 @@ class TitanBot extends Client {
       await this.login(this.config.bot.token);
       startupLog('Discord login successful');
       
+      startupLog('Initializing Roblox stock listener...');
+await initializeStockListener(this, logger);
+      
       startupLog('Registering slash commands globally...');
       await this.registerCommands();
       startupLog('Slash commands registration complete');
