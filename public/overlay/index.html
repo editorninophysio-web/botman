@@ -298,7 +298,14 @@ function parseEgg(message){
   }
 
   return{
-    name:nameMatch?nameMatch[1].replace(/<a?:[^>]+>/g,"").trim():"New Egg",
+   name:nameMatch
+  ? nameMatch[1]
+      .replace(/<a?:[^>]+>/g,"")
+      .replace(/\*/g,"")
+      .replace(/\b\d{5,}\b/g,"")
+      .replace(/\s+/g," ")
+      .trim()
+  : "New Egg",
     rarity:rarityMatch?rarityMatch[1].toUpperCase():"STOCK",
     location:locationMatch?locationMatch[1].replace(/<a?:[^>]+>/g,"").trim():"Unknown",
     imageUrl,
