@@ -4,6 +4,71 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TitanBot | Roblox Live Tracker</title>
+/* Premium animal stock cards */
+.stock-card{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:15px;
+  min-height:112px;
+  border:1px solid #8b6cff66;
+  border-radius:15px;
+  background:linear-gradient(110deg,#211b42,#151d35,#10283b);
+  box-shadow:0 8px 25px #0005, inset 0 0 20px #987aff0b;
+  overflow:hidden;
+  animation:stockEnter .45s ease both;
+}
+.stock-card:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(110deg,transparent,#a88aff12,transparent);
+  transform:translateX(-100%);
+  animation:stockShine 4s infinite;
+  pointer-events:none;
+}
+.stock-image{
+  width:82px;height:82px;flex:0 0 82px;
+  border-radius:13px;
+  object-fit:contain;
+  background:#ffffff0b;
+  border:1px solid #a58aff55;
+}
+.stock-info{flex:1;min-width:0;position:relative}
+.stock-location{
+  color:#bba8ff;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:1px;
+  margin-bottom:9px;
+}
+.stock-name{
+  color:#fff;
+  font-size:17px;
+  font-weight:900;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.stock-countdown{
+  flex:0 0 auto;
+  color:#d1bdff;
+  font-size:19px;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+  padding:8px;
+  border-radius:9px;
+  background:#a184ff18;
+  border:1px solid #a184ff44;
+}
+@keyframes stockEnter{
+  from{opacity:0;transform:translateX(-18px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes stockShine{
+  50%,100%{transform:translateX(100%)}
+}
+  
 <style>
 *{box-sizing:border-box}
 :root{
