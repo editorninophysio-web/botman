@@ -370,23 +370,61 @@ function makeEggCard(message,egg){
   return card;
 }
 
-function makeNormalCard(message,category){
+function makeEggCard(message,egg){
   const card=document.createElement("div");
-  card.className="item "+(category==="events"?"event":"last");
+  card.className="stock-card";
 
-  const title=document.createElement("div");
-  title.className="item-title";
-  title.textContent=messageTitle(message);
+  // Animal image from the Discord alert
+  if(egg.imageUrl){
+    const img=document.createElement("img");
+    img.className="stock-image";
+    img.src=egg.imageUrl;
+    img.alt=egg.name;
+    img.onerror=()=>img.remove();
+    card.append(img);
+  }
 
-  const content=document.createElement("div");
-  content.className="item-content";
-  content.textContent=messageText(message);
+  // Location and egg name
+  const info=document.createElement("div");
+  info.className="stock-info";
 
-  const meta=document.createElement("div");
-  meta.className="meta";
-  meta.textContent=(message.author?.username||"Discord")+" • "+timeText(message.createdAt);
+  const location=document.createElement("div");
+  location.className="stock-location";
+  location.textContent="🌌 LOCATION: "+egg.location.toUpperCase();
 
-  card.append(title,content,meta);
+  const name=document.createElement("div");
+  name.className="stock-name";
+  name.textContent=egg.name;
+
+  info.append(location,name);
+
+  // Five-minute countdown
+  const timer=document.createElement("div");
+  timer.className="stock-countdown";
+
+  card.append(info,timer);
+
+  const postedAt=Date.parse(message.createdAt);
+  const expiresAt=(Number.isFinite(postedAt)?postedAt:Date.now())+300000;
+
+  function updateTimer(){
+    const remaining=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
+
+    if(remaining<=0){
+      clearInterval(interval);
+      card.remove();
+      return;
+    }
+
+    const minutes=String(Math.floor(remaining/60)).padStart(2,"0");
+    const seconds=String(remaining%60).padStart(2,"0");
+
+    timer.textContent=minutes+":"+seconds;
+  }
+
+  const interval=setInterval(updateTimer,1000);
+  updateTimer();
+
   return card;
 }
 function showToast(egg){
