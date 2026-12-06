@@ -514,7 +514,15 @@ function renderMessage(message,notify=false){
   }
 
   seenIds.add(id);
-  feeds[category].prepend(card);
+  feeds[category].append(card);
+
+const cards = [...feeds[category].children];
+
+cards.sort((a, b) =>
+  Number(b.dataset.createdAt || 0) - Number(a.dataset.createdAt || 0)
+);
+
+cards.forEach(item => feeds[category].appendChild(item));
 
   while(feeds[category].children.length>100){
     feeds[category].lastElementChild.remove();
