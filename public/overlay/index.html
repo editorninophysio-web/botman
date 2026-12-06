@@ -502,6 +502,7 @@ function renderMessage(message,notify=false){
     if(egg&&egg.isEgg){
       const postedAt=new Date(message.createdAt).getTime();
       if(!Number.isFinite(postedAt)||Date.now()-postedAt>=300000){
+        card.dataset.createdAt = new Date(message.createdAt).getTime();
         seenIds.add(id);
         return;
       }
