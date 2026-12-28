@@ -535,6 +535,7 @@ cards.forEach(item => feeds[category].appendChild(item));
   if(notify&&category==="stock"){
     if(egg&&egg.isEgg){
       showToast(egg);
+      announceEgg(egg.name);
     }else{
       showToast({
         rarity:"NEW STOCK",
