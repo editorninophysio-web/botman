@@ -514,7 +514,7 @@ function renderMessage(message,notify=false){
   }else{
     card=makeNormalCard(message,category);
   }
-
+card.dataset.createdAt = new Date(message.createdAt).getTime();
   seenIds.add(id);
   feeds[category].append(card);
 
