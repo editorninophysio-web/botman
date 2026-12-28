@@ -597,5 +597,37 @@ async function startDashboard(){
 
 startDashboard();
 </script>
+
+
+<script>
+const spokenEggs = new Set();
+
+function announceEgg(eggName) {
+  if (!eggName || spokenEggs.has(eggName)) return;
+
+  spokenEggs.add(eggName);
+
+  if (!window.speechSynthesis) return;
+
+  const speech = new SpeechSynthesisUtterance(
+    "New egg arrived! " + eggName + "!"
+  );
+
+  speech.lang = "en-US";
+  speech.rate = 0.95;
+  speech.pitch = 0.85;
+  speech.volume = 1;
+
+  const voices = speechSynthesis.getVoices();
+  const maleVoice = voices.find(v =>
+    v.lang.startsWith("en") &&
+    /male|david|mark|guy/i.test(v.name)
+  );
+
+  if (maleVoice) speech.voice = maleVoice;
+
+  speechSynthesis.speak(speech);
+}
+</script>
 </body>
 </html>
